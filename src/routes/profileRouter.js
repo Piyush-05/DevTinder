@@ -13,8 +13,6 @@ profileRouter.get("/profile/view", userAuth, async (req, res) => {
   }
 });
 
-// TODO : /profile/edit api
-
 profileRouter.patch("/profile/edit", userAuth, async (req, res) => {
   try {
     if (!validateProfileEditData(req.body)) {
@@ -33,8 +31,6 @@ profileRouter.patch("/profile/edit", userAuth, async (req, res) => {
     res.status(400).send("ERROR: " + error.message);
   }
 });
-
-// TODO: change password api
 
 profileRouter.patch("/profile/password", userAuth, async (req, res) => {
   try {
