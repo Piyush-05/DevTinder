@@ -4,7 +4,8 @@ const jwt = require("jsonwebtoken");
 const userAuth = async (req, res, next) => {
   try {
     const { token } = req.cookies;
-    if (!token) throw new Error("Invalid token");
+    if (!token)
+      return res.status(401).send("Unauthorized Access. Please Login");
 
     const decodedMsg = jwt.verify(token, "30LPA");
     const { _id } = decodedMsg;

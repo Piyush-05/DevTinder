@@ -30,13 +30,11 @@ const userSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    age: { type: Number, min: 18, max: 100 },
+    age: { type: Number, required: true, min: 18, max: 100 },
     gender: {
+      required: true,
       type: String,
-      validate: (value) => {
-        if (!["male", "female", "others"].include(value))
-          return "Please enter valid gender";
-      },
+      enum: ["Male", "Female", "Others"],
     },
     skills: [String],
     about: String,
@@ -50,6 +48,14 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+userSchema.set("toJSON", {
+  transform: (document, user) => {
+    delete user.password;
+    delete user.__v;
+    return user;
+  },
+});
 
 userSchema.methods.getJWT = async function () {
   const user = this;

@@ -5,9 +5,27 @@ const User = require("../models/user");
 const { validateSignUpData } = require("../utils/helper");
 const authRouter = express.Router();
 
+const setAuthCookie = (res, token) => {
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: true,
+    expires: new Date(Date.now() + 7 * 24 * 3600000),
+  });
+};
+
 authRouter.post("/signup", async (req, res) => {
   try {
-    const { firstName, lastName, email, password } = req.body;
+    const {
+      firstName,
+      lastName,
+      email,
+      password,
+      age,
+      gender,
+      skills,
+      about,
+      photoUrl,
+    } = req.body;
     // validate the data
     validateSignUpData(req.body);
 
@@ -21,10 +39,17 @@ authRouter.post("/signup", async (req, res) => {
       lastName,
       email,
       password: hashPassword,
+      age,
+      gender,
+      skills,
+      about,
+      photoUrl,
     });
 
     await user.save();
-    res.send("User added to the database.");
+    const token = await user.getJWT();
+    setAuthCookie(res, token);
+    return res.status(201).json(user);
   } catch (error) {
     // Catch MongoDB's duplicate key error code
     if (error.code === 11000) {
@@ -45,13 +70,8 @@ authRouter.post("/login", async (req, res) => {
     const isPasswordValid = await user.validatePassword(password);
     if (isPasswordValid) {
       const token = await user.getJWT();
-
-      res.cookie("token", token, {
-        httpOnly: true,
-        secure: true,
-        expires: new Date(Date.now() + 7 * 24 * 3600000),
-      });
-      res.send("Login successfull!");
+      setAuthCookie(res, token);
+      return res.json(user);
     } else {
       throw new Error("Invalid credentials");
     }

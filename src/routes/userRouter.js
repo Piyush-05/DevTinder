@@ -17,16 +17,26 @@ userRouter.get("/user/requests/received", userAuth, async (req, res) => {
       status: "interested",
     }).populate("fromUserId", USER_SAFE_FOREIGN_FIELDS);
 
-    if (pendingRequests.length > 0) {
-      res.json({
-        data: pendingRequests,
-        message: `You have ${pendingRequests.length} pending requests.`,
-      });
-    } else {
-      res.json({
-        message: `${pendingRequests.length} pending requests.`,
-      });
-    }
+    return res.json({
+      data: pendingRequests,
+      message: `You have ${pendingRequests.length} pending requests.`,
+    });
+  } catch (error) {
+    res.status(400).send("ERROR: " + error.message);
+  }
+});
+
+userRouter.get("/user/requests/sent", userAuth, async (req, res) => {
+  try {
+    const sentRequests = await ConnectionRequest.find({
+      fromUserId: req.user._id,
+      status: "interested",
+    }).populate("toUserId", USER_SAFE_FOREIGN_FIELDS);
+
+    return res.json({
+      data: sentRequests,
+      message: `You have ${sentRequests.length} sent requests.`,
+    });
   } catch (error) {
     res.status(400).send("ERROR: " + error.message);
   }
@@ -45,15 +55,17 @@ userRouter.get("/user/connections", userAuth, async (req, res) => {
       .populate("fromUserId", USER_SAFE_FOREIGN_FIELDS)
       .populate("toUserId", USER_SAFE_FOREIGN_FIELDS);
 
+    const loggedInUserId = loggedInUser._id.toString();
     const data = allConnections.map((connection) => {
-      if (
-        connection.fromUserId._id.toString() === loggedInUser._id.toString()
-      ) {
-        return connection.toUserId;
-      } else {
-        return connection.fromUserId;
-      }
+      const requestSentByCurrentUser =
+        connection.fromUserId._id.toString() === loggedInUserId;
+      const otherUser = requestSentByCurrentUser
+        ? connection.toUserId
+        : connection.fromUserId;
+
+      return otherUser.toObject();
     });
+    return res.json({ data });
   } catch (error) {
     res.status(400).send("ERROR: " + error.message);
   }
@@ -63,7 +75,7 @@ userRouter.get("/feed", userAuth, async (req, res) => {
   try {
     const loggedInUser = req.user;
     const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    let limit = parseInt(req.query.limit) || 10;
     limit = limit > 50 ? 50 : limit;
     const skip = (page - 1) * limit;
 
@@ -84,7 +96,7 @@ userRouter.get("/feed", userAuth, async (req, res) => {
       hiddenConnections.add(req.toUserId);
     });
 
-    const users = await User({
+    const users = await User.find({
       $and: [
         { _id: { $nin: Array.from(hiddenConnections) } },
         { _id: { $ne: loggedInUser._id } },

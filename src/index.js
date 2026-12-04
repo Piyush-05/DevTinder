@@ -1,6 +1,5 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
-
 const { connectDB } = require("./configs/database");
 const User = require("./models/user");
 const { authRouter } = require("./routes/authRouter");
@@ -8,8 +7,15 @@ const { profileRouter } = require("./routes/profileRouter");
 const { connectionRequestRouter } = require("./routes/connectionRequestRouter");
 const { userRouter } = require("./routes/userRouter");
 const app = express();
+const cors = require("cors");
 const port = 3000;
 
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(cookieParser());
 
