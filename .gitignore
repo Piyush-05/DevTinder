@@ -1,3 +1,6 @@
-node_modules
-postman
+node_modules/
+postman/
 .postman
+.env
+.env.*
+!.env.example
