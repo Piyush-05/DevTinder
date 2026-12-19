@@ -3,6 +3,7 @@ const bcrypt = require("bcrypt");
 const validator = require("validator");
 const User = require("../models/user");
 const { validateSignUpData } = require("../utils/helper");
+const { sendEmail } = require("../utils/emailService");
 const authRouter = express.Router();
 
 const setAuthCookie = (res, token) => {
@@ -47,6 +48,28 @@ authRouter.post("/signup", async (req, res) => {
     });
 
     await user.save();
+
+    // Send welcome email
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: "Welcome to DevTinder!",
+        text: `Hi ${user.firstName},
+
+Welcome to DevTinder!
+
+Your account has been successfully created. We're excited to have you onboard.
+
+Happy connecting!
+Team DevTinder`,
+      });
+
+      console.log(`Welcome email sent to ${user.email}`);
+    } catch (emailError) {
+      console.error("Welcome email failed:", emailError.message);
+    }
+
+    // Generate JWT
     const token = await user.getJWT();
     setAuthCookie(res, token);
     return res.status(201).json(user);
